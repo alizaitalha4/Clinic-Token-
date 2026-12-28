@@ -13,6 +13,7 @@ input,button{width:100%;padding:14px;margin:8px 0;font-size:17px;border-radius:1
 button{background:#00796b;color:#fff;border:0;font-weight:bold}
 .orange{background:#ef6c00}
 .red{background:#c62828}
+.blue{background:#1565c0}
 li{font-size:18px;padding:8px;border-bottom:1px solid #eee}
 .center{text-align:center}
 </style>
@@ -23,6 +24,7 @@ li{font-size:18px;padding:8px;border-bottom:1px solid #eee}
 <p class="center">Abhi chal raha token</p>
 <div class="big" id="current">-</div>
 <p class="center" id="currentName"></p>
+<button class="blue" onclick="enableSound()">🔊 Awaz On Karein</button>
 <hr>
 <h3>Naya Token Lein</h3>
 <input id="name" placeholder="Mareez ka naam">
@@ -44,6 +46,21 @@ const firebaseConfig={apiKey:"AIzaSyBes-Pyf4hgcSCLAixFc0LpZDKcJnGTq8M",authDomai
 firebase.initializeApp(firebaseConfig);
 const db=firebase.firestore();
 const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Karachi'});
+let soundOn=false;
+let lastAnnounced=null;
+function speak(text){
+if(!soundOn)return;
+speechSynthesis.cancel();
+const u=new SpeechSynthesisUtterance(text);
+u.lang='ur-PK';
+u.rate=0.9;
+speechSynthesis.speak(u);
+}
+function enableSound(){
+soundOn=true;
+speak('Awaz on ho gayi hai');
+alert('Awaz on ho gayi hai');
+}
 function checkPin(){
 const pin=prompt('Staff PIN likhein');
 if(pin!=='1234'){alert('PIN ghalat hai');return false;}
@@ -86,6 +103,7 @@ const batch=db.batch();
 snap.forEach(d=>batch.delete(d.ref));
 batch.set(db.collection('counters').doc(today),{last:0});
 await batch.commit();
+lastAnnounced=null;
 document.getElementById('myToken').innerText='';
 alert('Naya din shuru ho gaya. Agla token 1 hoga.');
 }
@@ -95,7 +113,16 @@ snap.forEach(doc=>items.push(doc.data()));
 items.sort((a,b)=>a.number-b.number);
 let html='';
 items.forEach(d=>{
-if(d.status==='serving'){found=true;document.getElementById('current').innerText=d.number;document.getElementById('currentName').innerText=d.name;}
+if(d.status==='serving'){
+found=true;
+document.getElementById('current').innerText=d.number;
+document.getElementById('currentName').innerText=d.name;
+if(lastAnnounced!==d.number){
+const first=lastAnnounced===null;
+lastAnnounced=d.number;
+if(!first)speak('Token number '+d.number+'. '+d.name+'. Doctor ke paas aayein.');
+}
+}
 if(d.status==='waiting')html+='<li>Token '+d.number+' - '+d.name+'</li>';
 });
 if(!found){document.getElementById('current').innerText='-';document.getElementById('currentName').innerText='';}
