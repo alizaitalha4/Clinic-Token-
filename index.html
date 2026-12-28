@@ -12,6 +12,7 @@ h1{text-align:center;color:#00796b}
 input,button{width:100%;padding:14px;margin:8px 0;font-size:17px;border-radius:10px;border:1px solid #ccc;box-sizing:border-box}
 button{background:#00796b;color:#fff;border:0;font-weight:bold}
 .orange{background:#ef6c00}
+.red{background:#c62828}
 li{font-size:18px;padding:8px;border-bottom:1px solid #eee}
 .center{text-align:center}
 </style>
@@ -34,6 +35,7 @@ li{font-size:18px;padding:8px;border-bottom:1px solid #eee}
 <hr>
 <h3>Doctor / Staff</h3>
 <button class="orange" onclick="nextToken()">▶ Next Token Bulayein</button>
+<button class="red" onclick="resetDay()">🔄 Naya Din Shuru Karein (Token 1 se)</button>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -41,7 +43,12 @@ li{font-size:18px;padding:8px;border-bottom:1px solid #eee}
 const firebaseConfig={apiKey:"AIzaSyBes-Pyf4hgcSCLAixFc0LpZDKcJnGTq8M",authDomain:"clinic-token-a1229.firebaseapp.com",projectId:"clinic-token-a1229",storageBucket:"clinic-token-a1229.firebasestorage.app",messagingSenderId:"499761384725",appId:"1:499761384725:web:f66495fb18c71522e9ed1c",measurementId:"G-J9LFKN48NH"};
 firebase.initializeApp(firebaseConfig);
 const db=firebase.firestore();
-const today=new Date().toISOString().slice(0,10);
+const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Karachi'});
+function checkPin(){
+const pin=prompt('Staff PIN likhein');
+if(pin!=='1234'){alert('PIN ghalat hai');return false;}
+return true;
+}
 async function getToken(){
 const name=document.getElementById('name').value.trim();
 const phone=document.getElementById('phone').value.trim();
@@ -59,8 +66,7 @@ document.getElementById('name').value='';
 document.getElementById('phone').value='';
 }
 async function nextToken(){
-const pin=prompt('Staff PIN likhein');
-if(pin!=='1234'){alert('PIN ghalat hai');return;}
+if(!checkPin())return;
 const snap=await db.collection('tokens').where('date','==',today).get();
 let waiting=[];
 snap.forEach(d=>{
@@ -71,6 +77,17 @@ if(x.status==='waiting')waiting.push({ref:d.ref,number:x.number});
 waiting.sort((a,b)=>a.number-b.number);
 if(!waiting.length){alert('Koi waiting mareez nahi hai');return;}
 await waiting[0].ref.update({status:'serving'});
+}
+async function resetDay(){
+if(!checkPin())return;
+if(!confirm('Pakka? Aaj ke saray token khatam ho jayenge aur number 1 se shuru hoga.'))return;
+const snap=await db.collection('tokens').where('date','==',today).get();
+const batch=db.batch();
+snap.forEach(d=>batch.delete(d.ref));
+batch.set(db.collection('counters').doc(today),{last:0});
+await batch.commit();
+document.getElementById('myToken').innerText='';
+alert('Naya din shuru ho gaya. Agla token 1 hoga.');
 }
 db.collection('tokens').where('date','==',today).onSnapshot(snap=>{
 let items=[];let found=false;
