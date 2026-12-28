@@ -61,16 +61,23 @@ document.getElementById('phone').value='';
 async function nextToken(){
 const pin=prompt('Staff PIN likhein');
 if(pin!=='1234'){alert('PIN ghalat hai');return;}
-const serving=await db.collection('tokens').where('date','==',today).where('status','==','serving').get();
-serving.forEach(d=>d.ref.update({status:'done'}));
-const q=await db.collection('tokens').where('date','==',today).where('status','==','waiting').orderBy('number').limit(1).get();
-if(q.empty){alert('Koi waiting mareez nahi hai');return;}
-await q.docs[0].ref.update({status:'serving'});
+const snap=await db.collection('tokens').where('date','==',today).get();
+let waiting=[];
+snap.forEach(d=>{
+const x=d.data();
+if(x.status==='serving')d.ref.update({status:'done'});
+if(x.status==='waiting')waiting.push({ref:d.ref,number:x.number});
+});
+waiting.sort((a,b)=>a.number-b.number);
+if(!waiting.length){alert('Koi waiting mareez nahi hai');return;}
+await waiting[0].ref.update({status:'serving'});
 }
-db.collection('tokens').where('date','==',today).orderBy('number').onSnapshot(snap=>{
-let html='';let found=false;
-snap.forEach(doc=>{
-const d=doc.data();
+db.collection('tokens').where('date','==',today).onSnapshot(snap=>{
+let items=[];let found=false;
+snap.forEach(doc=>items.push(doc.data()));
+items.sort((a,b)=>a.number-b.number);
+let html='';
+items.forEach(d=>{
 if(d.status==='serving'){found=true;document.getElementById('current').innerText=d.number;document.getElementById('currentName').innerText=d.name;}
 if(d.status==='waiting')html+='<li>Token '+d.number+' - '+d.name+'</li>';
 });
