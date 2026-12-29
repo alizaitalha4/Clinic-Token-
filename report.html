@@ -66,6 +66,7 @@ li{font-size:18px;padding:8px;border-bottom:1px solid #eee}
 <button class="purple" onclick="showHistory()">Purani Tareekh Dekhein</button>
 <div id="history"></div>
 </div>
+<p class="center" style="color:#999;font-size:12px">v2</p>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -186,7 +187,7 @@ clinicRef.onSnapshot(doc=>{
 const d=doc.exists?doc.data():{};
 if(d.pin)clinicPin=String(d.pin);
 clinicClosed=d.closed===true;
-demoOver=d.active===false||(d.demoUntil&&today>d.demoUntil);
+demoOver=d.active===false||d.active==='false'||(d.demoUntil&&today>d.demoUntil);
 const banner=document.getElementById('closedBanner');
 if(demoOver){
 banner.innerText='⏳ Demo khatam ho gaya hai. Jari rakhne ke liye rabta karein.';
