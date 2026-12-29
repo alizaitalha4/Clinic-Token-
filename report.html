@@ -16,12 +16,16 @@ button{background:#00796b;color:#fff;border:0;font-weight:bold}
 .blue{background:#1565c0}
 .green{background:#25d366;color:#fff}
 .grey{background:#607d8b}
+.purple{background:#6a1b9a}
 li{font-size:18px;padding:8px;border-bottom:1px solid #eee}
 .center{text-align:center}
+#closedBanner{display:none;background:#c62828;color:#fff;text-align:center;padding:16px;border-radius:12px;font-size:20px;font-weight:bold;margin-bottom:12px}
+.hist{background:#f1f8f8;padding:10px;border-radius:10px;margin:6px 0;font-size:16px}
 </style>
 </head>
 <body>
 <div class="box">
+<div id="closedBanner">🚫 Aaj doctor sahab nahi hain, kal aayein.</div>
 <h1>🏥 Clinic Token</h1>
 <p class="center">Abhi chal raha token</p>
 <div class="big" id="current">-</div>
@@ -31,7 +35,8 @@ li{font-size:18px;padding:8px;border-bottom:1px solid #eee}
 <h3>Naya Token Lein</h3>
 <input id="name" placeholder="Mareez ka naam">
 <input id="phone" placeholder="Mobile number (optional)">
-<button onclick="getToken()">Token Lein</button>
+<input id="problem" placeholder="Masla kya hai? jaise bukhar, khansi (optional)">
+<button id="tokenBtn" onclick="getToken()">Token Lein</button>
 <h2 class="center" id="myToken"></h2>
 <hr>
 <h3>Waiting List</h3>
@@ -40,15 +45,26 @@ li{font-size:18px;padding:8px;border-bottom:1px solid #eee}
 <h3>Doctor / Staff</h3>
 <button class="orange" onclick="nextToken()">▶ Next Token Bulayein</button>
 <button class="red" onclick="resetDay()">🔄 Naya Din Shuru Karein (Token 1 se)</button>
+<button class="grey" id="closedBtn" onclick="toggleClosed()">🚫 Clinic Band Karein</button>
 <hr>
-<h3>📄 Report Tayyar Hai (WhatsApp)</h3>
+<h3>🔒 Staff Wala Hissa</h3>
 <button class="grey" id="unlockBtn" onclick="unlockStaff()">🔒 Staff Login (PIN)</button>
-<div id="reportBox" style="display:none">
+<div id="staffBox" style="display:none">
+<h3>📄 Report Tayyar Hai (WhatsApp)</h3>
 <input id="rName" list="patientNames" placeholder="Mareez ka naam" oninput="fillPhone()">
 <input id="rPhone" placeholder="WhatsApp number, jaise 03xxxxxxxxx">
 <input id="rType" placeholder="Report ka naam, jaise CBC / Sugar / X-Ray">
 <button class="green" onclick="sendReport()">💬 WhatsApp Par Bhejein</button>
 <datalist id="patientNames"></datalist>
+<hr>
+<h3>📊 Doctor Ko Roz Ki Report</h3>
+<input id="docPhone" placeholder="Doctor ka WhatsApp number">
+<button class="green" onclick="sendDailyReport()">💬 Doctor Ko Aaj Ki Report Bhejein</button>
+<hr>
+<h3>🗂 Purana Mareez Dekhein</h3>
+<input id="hName" list="patientNames" placeholder="Mareez ka naam likhein">
+<button class="purple" onclick="showHistory()">Purani Tareekh Dekhein</button>
+<div id="history"></div>
 </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -62,6 +78,8 @@ let soundOn=false;
 let lastAnnounced=null;
 let patients={};
 let staffUnlocked=false;
+let clinicClosed=false;
+let todayTokens=[];
 function speak(text){
 if(!soundOn)return;
 speechSynthesis.cancel();
@@ -81,11 +99,18 @@ if(pin!=='1234'){alert('PIN ghalat hai');return false;}
 return true;
 }
 function keyOf(name){return name.trim().toLowerCase();}
+function waNumber(phone){
+phone=phone.replace(/[^0-9]/g,'');
+if(phone.startsWith('0'))phone='92'+phone.slice(1);
+if(!phone.startsWith('92'))phone='92'+phone;
+return phone;
+}
 function unlockStaff(){
 if(!checkPin())return;
 staffUnlocked=true;
-document.getElementById('reportBox').style.display='block';
+document.getElementById('staffBox').style.display='block';
 document.getElementById('unlockBtn').style.display='none';
+document.getElementById('docPhone').value=localStorage.getItem('docPhone')||'';
 db.collection('patients').onSnapshot(snap=>{
 patients={};
 let options='';
@@ -99,8 +124,7 @@ document.getElementById('patientNames').innerHTML=options;
 }
 function fillPhone(){
 if(!staffUnlocked)return;
-const name=document.getElementById('rName').value;
-const p=patients[keyOf(name)];
+const p=patients[keyOf(document.getElementById('rName').value)];
 if(p)document.getElementById('rPhone').value=p.phone;
 }
 async function savePatient(name,phone){
@@ -110,18 +134,62 @@ await db.collection('patients').doc(keyOf(name)).set({name:name,phone:phone});
 function sendReport(){
 if(!staffUnlocked){alert('Pehle Staff Login karein');return;}
 const name=document.getElementById('rName').value.trim();
-let phone=document.getElementById('rPhone').value.replace(/[^0-9]/g,'');
+const rawPhone=document.getElementById('rPhone').value.trim();
 const type=document.getElementById('rType').value.trim();
-if(!name||!phone){alert('Naam aur WhatsApp number lazmi likhein');return;}
-savePatient(name,document.getElementById('rPhone').value.trim());
-if(phone.startsWith('0'))phone='92'+phone.slice(1);
-if(!phone.startsWith('92'))phone='92'+phone;
+if(!name||!rawPhone){alert('Naam aur WhatsApp number lazmi likhein');return;}
+savePatient(name,rawPhone);
 const msg='Assalam-o-Alaikum '+name+', aap ki '+(type?type+' ':'')+'report tayyar hai. Clinic se aa kar le lein. Shukriya.';
-window.open('https://wa.me/'+phone+'?text='+encodeURIComponent(msg),'_blank');
+window.open('https://wa.me/'+waNumber(rawPhone)+'?text='+encodeURIComponent(msg),'_blank');
+}
+function sendDailyReport(){
+if(!staffUnlocked){alert('Pehle Staff Login karein');return;}
+const rawPhone=document.getElementById('docPhone').value.trim();
+if(!rawPhone){alert('Doctor ka WhatsApp number likhein');return;}
+localStorage.setItem('docPhone',rawPhone);
+let done=0,waiting=0,serving=0;
+todayTokens.forEach(d=>{
+if(d.status==='done')done++;
+if(d.status==='waiting')waiting++;
+if(d.status==='serving')serving++;
+});
+const msg='Assalam-o-Alaikum Doctor sahab, aaj ki report ('+today+'):\nKul mareez: '+todayTokens.length+'\nHo gaye: '+done+'\nAbhi chal raha: '+serving+'\nWaiting: '+waiting;
+window.open('https://wa.me/'+waNumber(rawPhone)+'?text='+encodeURIComponent(msg),'_blank');
+}
+async function showHistory(){
+if(!staffUnlocked){alert('Pehle Staff Login karein');return;}
+const name=document.getElementById('hName').value.trim();
+if(!name){alert('Mareez ka naam likhein');return;}
+const snap=await db.collection('tokens').where('nameLower','==',keyOf(name)).get();
+let items=[];
+snap.forEach(doc=>items.push(doc.data()));
+items.sort((a,b)=>b.date.localeCompare(a.date)||b.number-a.number);
+if(!items.length){
+document.getElementById('history').innerHTML='<div class="hist">Is naam ka purana record nahi mila.</div>';
+return;
+}
+let html='';
+items.slice(0,20).forEach(d=>{
+html+='<div class="hist">📅 '+d.date+' &nbsp; Token '+d.number+(d.problem?'<br>Masla: '+d.problem:'')+(d.phone?'<br>Number: '+d.phone:'')+'</div>';
+});
+document.getElementById('history').innerHTML=html;
+}
+db.collection('settings').doc('clinic').onSnapshot(doc=>{
+clinicClosed=doc.exists&&doc.data().closed===true;
+document.getElementById('closedBanner').style.display=clinicClosed?'block':'none';
+document.getElementById('closedBtn').innerText=clinicClosed?'✅ Clinic Kholain':'🚫 Clinic Band Karein';
+document.getElementById('tokenBtn').disabled=clinicClosed;
+document.getElementById('tokenBtn').style.opacity=clinicClosed?'0.5':'1';
+});
+async function toggleClosed(){
+if(!checkPin())return;
+await db.collection('settings').doc('clinic').set({closed:!clinicClosed});
+alert(clinicClosed?'Clinic khul gaya hai':'Clinic band kar diya gaya hai');
 }
 async function getToken(){
+if(clinicClosed){alert('Aaj clinic band hai');return;}
 const name=document.getElementById('name').value.trim();
 const phone=document.getElementById('phone').value.trim();
+const problem=document.getElementById('problem').value.trim();
 if(!name){alert('Pehle naam likhein');return;}
 const counterRef=db.collection('counters').doc(today);
 let number;
@@ -130,10 +198,11 @@ const doc=await t.get(counterRef);
 number=doc.exists?doc.data().last+1:1;
 t.set(counterRef,{last:number});
 });
-await db.collection('tokens').add({number,name,phone,date:today,status:'waiting',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+await db.collection('tokens').add({number,name,nameLower:keyOf(name),phone,problem,date:today,status:'waiting',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
 document.getElementById('myToken').innerText='Aap ka Token: '+number;
 document.getElementById('name').value='';
 document.getElementById('phone').value='';
+document.getElementById('problem').value='';
 }
 async function nextToken(){
 if(!checkPin())return;
@@ -150,7 +219,7 @@ await waiting[0].ref.update({status:'serving'});
 }
 async function resetDay(){
 if(!checkPin())return;
-if(!confirm('Pakka? Aaj ke saray token khatam ho jayenge aur number 1 se shuru hoga.'))return;
+if(!confirm('Pakka? Aaj ke saray token khatam ho jayenge aur number 1 se shuru hoga. Purani tareekh bhi mit jayegi.'))return;
 const snap=await db.collection('tokens').where('date','==',today).get();
 const batch=db.batch();
 snap.forEach(d=>batch.delete(d.ref));
@@ -164,6 +233,7 @@ db.collection('tokens').where('date','==',today).onSnapshot(snap=>{
 let items=[];let found=false;
 snap.forEach(doc=>items.push(doc.data()));
 items.sort((a,b)=>a.number-b.number);
+todayTokens=items;
 let html='';
 items.forEach(d=>{
 if(d.status==='serving'){
