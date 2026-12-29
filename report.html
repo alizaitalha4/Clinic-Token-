@@ -15,6 +15,7 @@ button{background:#00796b;color:#fff;border:0;font-weight:bold}
 .red{background:#c62828}
 .blue{background:#1565c0}
 .green{background:#25d366;color:#fff}
+.grey{background:#607d8b}
 li{font-size:18px;padding:8px;border-bottom:1px solid #eee}
 .center{text-align:center}
 </style>
@@ -41,10 +42,14 @@ li{font-size:18px;padding:8px;border-bottom:1px solid #eee}
 <button class="red" onclick="resetDay()">🔄 Naya Din Shuru Karein (Token 1 se)</button>
 <hr>
 <h3>📄 Report Tayyar Hai (WhatsApp)</h3>
-<input id="rName" placeholder="Mareez ka naam">
+<button class="grey" id="unlockBtn" onclick="unlockStaff()">🔒 Staff Login (PIN)</button>
+<div id="reportBox" style="display:none">
+<input id="rName" list="patientNames" placeholder="Mareez ka naam" oninput="fillPhone()">
 <input id="rPhone" placeholder="WhatsApp number, jaise 03xxxxxxxxx">
 <input id="rType" placeholder="Report ka naam, jaise CBC / Sugar / X-Ray">
 <button class="green" onclick="sendReport()">💬 WhatsApp Par Bhejein</button>
+<datalist id="patientNames"></datalist>
+</div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -55,6 +60,8 @@ const db=firebase.firestore();
 const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Karachi'});
 let soundOn=false;
 let lastAnnounced=null;
+let patients={};
+let staffUnlocked=false;
 function speak(text){
 if(!soundOn)return;
 speechSynthesis.cancel();
@@ -73,12 +80,40 @@ const pin=prompt('Staff PIN likhein');
 if(pin!=='1234'){alert('PIN ghalat hai');return false;}
 return true;
 }
-function sendReport(){
+function keyOf(name){return name.trim().toLowerCase();}
+function unlockStaff(){
 if(!checkPin())return;
+staffUnlocked=true;
+document.getElementById('reportBox').style.display='block';
+document.getElementById('unlockBtn').style.display='none';
+db.collection('patients').onSnapshot(snap=>{
+patients={};
+let options='';
+snap.forEach(doc=>{
+const d=doc.data();
+patients[keyOf(d.name)]=d;
+options+='<option value="'+d.name+'">';
+});
+document.getElementById('patientNames').innerHTML=options;
+});
+}
+function fillPhone(){
+if(!staffUnlocked)return;
+const name=document.getElementById('rName').value;
+const p=patients[keyOf(name)];
+if(p)document.getElementById('rPhone').value=p.phone;
+}
+async function savePatient(name,phone){
+if(!name||!phone)return;
+await db.collection('patients').doc(keyOf(name)).set({name:name,phone:phone});
+}
+function sendReport(){
+if(!staffUnlocked){alert('Pehle Staff Login karein');return;}
 const name=document.getElementById('rName').value.trim();
 let phone=document.getElementById('rPhone').value.replace(/[^0-9]/g,'');
 const type=document.getElementById('rType').value.trim();
 if(!name||!phone){alert('Naam aur WhatsApp number lazmi likhein');return;}
+savePatient(name,document.getElementById('rPhone').value.trim());
 if(phone.startsWith('0'))phone='92'+phone.slice(1);
 if(!phone.startsWith('92'))phone='92'+phone;
 const msg='Assalam-o-Alaikum '+name+', aap ki '+(type?type+' ':'')+'report tayyar hai. Clinic se aa kar le lein. Shukriya.';
