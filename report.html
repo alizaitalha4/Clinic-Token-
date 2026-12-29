@@ -26,7 +26,7 @@ li{font-size:18px;padding:8px;border-bottom:1px solid #eee}
 <body>
 <div class="box">
 <div id="closedBanner">🚫 Aaj doctor sahab nahi hain, kal aayein.</div>
-<h1>🏥 Clinic Token</h1>
+<h1 id="clinicTitle">🏥 Clinic Token</h1>
 <p class="center">Abhi chal raha token</p>
 <div class="big" id="current">-</div>
 <p class="center" id="currentName"></p>
@@ -73,12 +73,21 @@ li{font-size:18px;padding:8px;border-bottom:1px solid #eee}
 const firebaseConfig={apiKey:"AIzaSyBes-Pyf4hgcSCLAixFc0LpZDKcJnGTq8M",authDomain:"clinic-token-a1229.firebaseapp.com",projectId:"clinic-token-a1229",storageBucket:"clinic-token-a1229.firebasestorage.app",messagingSenderId:"499761384725",appId:"1:499761384725:web:f66495fb18c71522e9ed1c",measurementId:"G-J9LFKN48NH"};
 firebase.initializeApp(firebaseConfig);
 const db=firebase.firestore();
+const params=new URLSearchParams(location.search);
+const clinicId=(params.get('clinic')||'demo').toLowerCase().replace(/[^a-z0-9]/g,'')||'demo';
+document.getElementById('clinicTitle').innerText='🏥 '+clinicId.charAt(0).toUpperCase()+clinicId.slice(1)+' Clinic';
+const clinicRef=db.collection('clinics').doc(clinicId);
+const tokensRef=clinicRef.collection('tokens');
+const patientsRef=clinicRef.collection('patients');
+const countersRef=clinicRef.collection('counters');
 const today=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Karachi'});
 let soundOn=false;
 let lastAnnounced=null;
 let patients={};
 let staffUnlocked=false;
 let clinicClosed=false;
+let demoOver=false;
+let clinicPin='1234';
 let todayTokens=[];
 function speak(text){
 if(!soundOn)return;
@@ -95,7 +104,7 @@ alert('Awaz on ho gayi hai');
 }
 function checkPin(){
 const pin=prompt('Staff PIN likhein');
-if(pin!=='1234'){alert('PIN ghalat hai');return false;}
+if(pin!==clinicPin){alert('PIN ghalat hai');return false;}
 return true;
 }
 function keyOf(name){return name.trim().toLowerCase();}
@@ -110,8 +119,8 @@ if(!checkPin())return;
 staffUnlocked=true;
 document.getElementById('staffBox').style.display='block';
 document.getElementById('unlockBtn').style.display='none';
-document.getElementById('docPhone').value=localStorage.getItem('docPhone')||'';
-db.collection('patients').onSnapshot(snap=>{
+document.getElementById('docPhone').value=localStorage.getItem('docPhone_'+clinicId)||'';
+patientsRef.onSnapshot(snap=>{
 patients={};
 let options='';
 snap.forEach(doc=>{
@@ -129,7 +138,7 @@ if(p)document.getElementById('rPhone').value=p.phone;
 }
 async function savePatient(name,phone){
 if(!name||!phone)return;
-await db.collection('patients').doc(keyOf(name)).set({name:name,phone:phone});
+await patientsRef.doc(keyOf(name)).set({name:name,phone:phone});
 }
 function sendReport(){
 if(!staffUnlocked){alert('Pehle Staff Login karein');return;}
@@ -145,7 +154,7 @@ function sendDailyReport(){
 if(!staffUnlocked){alert('Pehle Staff Login karein');return;}
 const rawPhone=document.getElementById('docPhone').value.trim();
 if(!rawPhone){alert('Doctor ka WhatsApp number likhein');return;}
-localStorage.setItem('docPhone',rawPhone);
+localStorage.setItem('docPhone_'+clinicId,rawPhone);
 let done=0,waiting=0,serving=0;
 todayTokens.forEach(d=>{
 if(d.status==='done')done++;
@@ -159,7 +168,7 @@ async function showHistory(){
 if(!staffUnlocked){alert('Pehle Staff Login karein');return;}
 const name=document.getElementById('hName').value.trim();
 if(!name){alert('Mareez ka naam likhein');return;}
-const snap=await db.collection('tokens').where('nameLower','==',keyOf(name)).get();
+const snap=await tokensRef.where('nameLower','==',keyOf(name)).get();
 let items=[];
 snap.forEach(doc=>items.push(doc.data()));
 items.sort((a,b)=>b.date.localeCompare(a.date)||b.number-a.number);
@@ -173,32 +182,46 @@ html+='<div class="hist">📅 '+d.date+' &nbsp; Token '+d.number+(d.problem?'<br
 });
 document.getElementById('history').innerHTML=html;
 }
-db.collection('settings').doc('clinic').onSnapshot(doc=>{
-clinicClosed=doc.exists&&doc.data().closed===true;
-document.getElementById('closedBanner').style.display=clinicClosed?'block':'none';
+clinicRef.onSnapshot(doc=>{
+const d=doc.exists?doc.data():{};
+if(d.pin)clinicPin=String(d.pin);
+clinicClosed=d.closed===true;
+demoOver=d.active===false||(d.demoUntil&&today>d.demoUntil);
+const banner=document.getElementById('closedBanner');
+if(demoOver){
+banner.innerText='⏳ Demo khatam ho gaya hai. Jari rakhne ke liye rabta karein.';
+banner.style.display='block';
+}else if(clinicClosed){
+banner.innerText='🚫 Aaj doctor sahab nahi hain, kal aayein.';
+banner.style.display='block';
+}else{
+banner.style.display='none';
+}
 document.getElementById('closedBtn').innerText=clinicClosed?'✅ Clinic Kholain':'🚫 Clinic Band Karein';
-document.getElementById('tokenBtn').disabled=clinicClosed;
-document.getElementById('tokenBtn').style.opacity=clinicClosed?'0.5':'1';
+const off=clinicClosed||demoOver;
+document.getElementById('tokenBtn').disabled=off;
+document.getElementById('tokenBtn').style.opacity=off?'0.5':'1';
 });
 async function toggleClosed(){
 if(!checkPin())return;
-await db.collection('settings').doc('clinic').set({closed:!clinicClosed});
+await clinicRef.set({closed:!clinicClosed},{merge:true});
 alert(clinicClosed?'Clinic khul gaya hai':'Clinic band kar diya gaya hai');
 }
 async function getToken(){
+if(demoOver){alert('Demo khatam ho gaya hai');return;}
 if(clinicClosed){alert('Aaj clinic band hai');return;}
 const name=document.getElementById('name').value.trim();
 const phone=document.getElementById('phone').value.trim();
 const problem=document.getElementById('problem').value.trim();
 if(!name){alert('Pehle naam likhein');return;}
-const counterRef=db.collection('counters').doc(today);
+const counterRef=countersRef.doc(today);
 let number;
 await db.runTransaction(async t=>{
 const doc=await t.get(counterRef);
 number=doc.exists?doc.data().last+1:1;
 t.set(counterRef,{last:number});
 });
-await db.collection('tokens').add({number,name,nameLower:keyOf(name),phone,problem,date:today,status:'waiting',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+await tokensRef.add({number,name,nameLower:keyOf(name),phone,problem,date:today,status:'waiting',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
 document.getElementById('myToken').innerText='Aap ka Token: '+number;
 document.getElementById('name').value='';
 document.getElementById('phone').value='';
@@ -206,7 +229,7 @@ document.getElementById('problem').value='';
 }
 async function nextToken(){
 if(!checkPin())return;
-const snap=await db.collection('tokens').where('date','==',today).get();
+const snap=await tokensRef.where('date','==',today).get();
 let waiting=[];
 snap.forEach(d=>{
 const x=d.data();
@@ -220,16 +243,16 @@ await waiting[0].ref.update({status:'serving'});
 async function resetDay(){
 if(!checkPin())return;
 if(!confirm('Pakka? Aaj ke saray token khatam ho jayenge aur number 1 se shuru hoga. Purani tareekh bhi mit jayegi.'))return;
-const snap=await db.collection('tokens').where('date','==',today).get();
+const snap=await tokensRef.where('date','==',today).get();
 const batch=db.batch();
 snap.forEach(d=>batch.delete(d.ref));
-batch.set(db.collection('counters').doc(today),{last:0});
+batch.set(countersRef.doc(today),{last:0});
 await batch.commit();
 lastAnnounced=null;
 document.getElementById('myToken').innerText='';
 alert('Naya din shuru ho gaya. Agla token 1 hoga.');
 }
-db.collection('tokens').where('date','==',today).onSnapshot(snap=>{
+tokensRef.where('date','==',today).onSnapshot(snap=>{
 let items=[];let found=false;
 snap.forEach(doc=>items.push(doc.data()));
 items.sort((a,b)=>a.number-b.number);
