@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ur"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shadi ka Bulawa</title>
+<style>
+body{margin:0;font-family:Georgia,serif;background:#f7efe2;color:#4a3520;text-align:center}
+#cover{position:fixed;inset:0;background:linear-gradient(#6b4f2a,#3d2c17);color:#f3e2b8;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:9;transition:1s;cursor:pointer;padding:20px}
+#cover.open{transform:translateY(-100%)}
+.door{font-size:90px}
+.box{max-width:480px;margin:auto;padding:24px 18px}
+.card{background:#fffaf0;border:2px solid #c9a45c;border-radius:24px;padding:28px 18px;margin:18px 0;box-shadow:0 6px 24px #0002}
+h1{font-size:38px;color:#7a5a24;margin:8px}
+h2{color:#7a5a24}
+.gold{color:#b08a3e;letter-spacing:2px}
+button,a.btn{display:block;width:100%;box-sizing:border-box;padding:15px;margin:10px 0;background:#7a5a24;color:#fff;border:0;border-radius:12px;font-size:17px;text-decoration:none;font-family:inherit}
+.wa{background:#1faa55}
+#count{font-size:26px;font-weight:bold;color:#7a5a24}
+input,select{width:100%;box-sizing:border-box;padding:14px;margin:8px 0;border:1px solid #c9a45c;border-radius:10px;font-size:16px}
+img{width:100%;border-radius:18px}
+</style></head><body>
+
+<div id="cover" onclick="this.classList.add('open')">
+<div class="door">🕌</div>
+<p class="gold">SHADI KA BULAWA</p>
+<h1 style="color:#f3e2b8">Ahmed &amp; Fatima</h1>
+<p>Darwaza kholne ke liye yahan dabayein</p>
+</div>
+
+<div class="box">
+<div class="card">
+<p>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+<p id="guest"></p>
+<p>Apne ghar walon ke saath</p>
+<h1>Ahmed</h1><p class="gold">&amp;</p><h1>Fatima</h1>
+<p>Aap ko apni shadi mein bulate hain</p>
+<p id="count"></p>
+</div>
+
+<div class="card"><h2>🌿 Mehndi</h2><p>27 December 2026, sham 7 baje</p><p>Fortress Events Complex</p></div>
+<div class="card"><h2>💍 Barat &amp; Nikkah</h2><p>28 December 2026, sham 7 baje</p><p>Fortress Events Complex</p></div>
+<div class="card"><h2>✨ Walima</h2><p>29 December 2026, sham 7 baje</p><p>Fortress Events Complex</p>
+<a class="btn" href="https://maps.google.com/?q=Fortress+Events+Complex" target="_blank">📍 Location Dekhein</a></div>
+
+<div class="card"><h2>Duayein aur Jawab</h2>
+<input id="gname" placeholder="Aap ka naam">
+<select id="come"><option>Main aa raha / rahi hoon</option><option>Main nahi aa sakta / sakti</option></select>
+<input id="dua" placeholder="Dua ya paigham likhein">
+<button class="wa" onclick="rsvp()">WhatsApp par Bhejein</button>
+</div>
+<p class="gold">Aap ki tashreef awari ka intezar rahega</p>
+</div>
+
+<script>
+const p=new URLSearchParams(location.search);
+const guest=p.get('guest');
+if(guest){document.getElementById('guest').innerText='Khaas dawat: '+guest+' & Family';
+document.getElementById('gname').value=guest;}
+const target=new Date('2026-12-28T19:00:00+05:00');
+setInterval(()=>{let d=target-new Date();if(d<0)d=0;
+const days=Math.floor(d/864e5),h=Math.floor(d/36e5)%24,m=Math.floor(d/6e4)%60,s=Math.floor(d/1e3)%60;
+document.getElementById('count').innerText=days+' din '+h+' ghante '+m+' minute '+s+' second';},1000);
+function rsvp(){
+const n=document.getElementById('gname').value,c=document.getElementById('come').value,d=document.getElementById('dua').value;
+const msg='Assalam-o-Alaikum, main '+n+'. '+c+'. '+d;
+window.open('https://wa.me/923001234567?text='+encodeURIComponent(msg),'_blank');}
+</script></body></html>
