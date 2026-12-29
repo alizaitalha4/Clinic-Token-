@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ur">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic Link Maker</title>
+<style>
+body{font-family:Arial,sans-serif;background:#eef6f6;margin:0;padding:16px}
+.box{max-width:480px;margin:auto;background:#fff;padding:20px;border-radius:16px;box-shadow:0 4px 20px #0002}
+h1{text-align:center;color:#00796b}
+input,button{width:100%;padding:14px;margin:8px 0;font-size:17px;border-radius:10px;border:1px solid #ccc;box-sizing:border-box}
+button{background:#00796b;color:#fff;border:0;font-weight:bold}
+.blue{background:#1565c0}
+#link{background:#f1f8f8;padding:14px;border-radius:10px;word-break:break-all;font-size:16px;display:none}
+.center{text-align:center}
+</style>
+</head>
+<body>
+<div class="box">
+<h1>🔗 Clinic Link Maker</h1>
+<p class="center">Clinic ka naam likho, link tayyar</p>
+<input id="clinic" placeholder="Clinic ka naam, jaise Ahmed Clinic" oninput="makeLink()">
+<div id="link"></div>
+<button class="blue" onclick="copyLink()">📋 Link Copy Karein</button>
+<button onclick="openLink()">▶ Link Khol Kar Dekhein</button>
+</div>
+<script>
+let finalLink='';
+function makeLink(){
+let name=document.getElementById('clinic').value.toLowerCase().replace(/[^a-z0-9]/g,'');
+const box=document.getElementById('link');
+if(!name){box.style.display='none';finalLink='';return;}
+finalLink='https://alizaitalha4.github.io/Clinic-Token-/report.html?clinic='+name;
+box.innerText=finalLink;
+box.style.display='block';
+}
+function copyLink(){
+if(!finalLink){alert('Pehle clinic ka naam likhein');return;}
+navigator.clipboard.writeText(finalLink);
+alert('Link copy ho gaya hai');
+}
+function openLink(){
+if(!finalLink){alert('Pehle clinic ka naam likhein');return;}
+window.open(finalLink,'_blank');
+}
+</script>
+</body>
+</html>
