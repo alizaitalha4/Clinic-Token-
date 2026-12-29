@@ -6,61 +6,82 @@
 body{margin:0;font-family:Georgia,serif;background:#f7efe2;color:#4a3520;text-align:center}
 #cover{position:fixed;inset:0;background:linear-gradient(#6b4f2a,#3d2c17);color:#f3e2b8;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:9;transition:1s;cursor:pointer;padding:20px}
 #cover.open{transform:translateY(-100%)}
-.door{font-size:90px}
 .box{max-width:480px;margin:auto;padding:24px 18px}
-.card{background:#fffaf0;border:2px solid #c9a45c;border-radius:24px;padding:28px 18px;margin:18px 0;box-shadow:0 6px 24px #0002}
+.card{background:#fffaf0;border:2px solid #c9a45c;border-radius:24px;padding:28px 18px;margin:18px 0;box-shadow:0 6px 24px #0002;text-align:left}
+.center{text-align:center}
 h1{font-size:38px;color:#7a5a24;margin:8px}
-h2{color:#7a5a24}
+h2{color:#7a5a24;text-align:center}
 .gold{color:#b08a3e;letter-spacing:2px}
-button,a.btn{display:block;width:100%;box-sizing:border-box;padding:15px;margin:10px 0;background:#7a5a24;color:#fff;border:0;border-radius:12px;font-size:17px;text-decoration:none;font-family:inherit}
+button,a.btn{display:block;width:100%;box-sizing:border-box;padding:15px;margin:10px 0;background:#7a5a24;color:#fff;border:0;border-radius:12px;font-size:17px;text-decoration:none;font-family:inherit;text-align:center}
 .wa{background:#1faa55}
-#count{font-size:26px;font-weight:bold;color:#7a5a24}
-input,select{width:100%;box-sizing:border-box;padding:14px;margin:8px 0;border:1px solid #c9a45c;border-radius:10px;font-size:16px}
-img{width:100%;border-radius:18px}
+#count{font-size:24px;font-weight:bold;color:#7a5a24}
+input,select,textarea{width:100%;box-sizing:border-box;padding:14px;margin:6px 0 14px;border:1px solid #c9a45c;border-radius:10px;font-size:16px;font-family:inherit}
+label{font-weight:bold;color:#7a5a24}
+.linkrow{background:#fff;border:1px solid #c9a45c;border-radius:12px;padding:12px;margin:10px 0;word-break:break-all}
 </style></head><body>
-
-<div id="cover" onclick="this.classList.add('open')">
-<div class="door">🕌</div>
-<p class="gold">SHADI KA BULAWA</p>
-<h1 style="color:#f3e2b8">Ahmed &amp; Fatima</h1>
-<p>Darwaza kholne ke liye yahan dabayein</p>
-</div>
-
-<div class="box">
-<div class="card">
-<p>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
-<p id="guest"></p>
-<p>Apne ghar walon ke saath</p>
-<h1>Ahmed</h1><p class="gold">&amp;</p><h1>Fatima</h1>
-<p>Aap ko apni shadi mein bulate hain</p>
-<p id="count"></p>
-</div>
-
-<div class="card"><h2>🌿 Mehndi</h2><p>27 December 2026, sham 7 baje</p><p>Fortress Events Complex</p></div>
-<div class="card"><h2>💍 Barat &amp; Nikkah</h2><p>28 December 2026, sham 7 baje</p><p>Fortress Events Complex</p></div>
-<div class="card"><h2>✨ Walima</h2><p>29 December 2026, sham 7 baje</p><p>Fortress Events Complex</p>
-<a class="btn" href="https://maps.google.com/?q=Fortress+Events+Complex" target="_blank">📍 Location Dekhein</a></div>
-
-<div class="card"><h2>Duayein aur Jawab</h2>
-<input id="gname" placeholder="Aap ka naam">
-<select id="come"><option>Main aa raha / rahi hoon</option><option>Main nahi aa sakta / sakti</option></select>
-<input id="dua" placeholder="Dua ya paigham likhein">
-<button class="wa" onclick="rsvp()">WhatsApp par Bhejein</button>
-</div>
-<p class="gold">Aap ki tashreef awari ka intezar rahega</p>
-</div>
-
+<div id="app" class="box"></div>
 <script>
 const p=new URLSearchParams(location.search);
-const guest=p.get('guest');
-if(guest){document.getElementById('guest').innerText='Khaas dawat: '+guest+' & Family';
-document.getElementById('gname').value=guest;}
-const target=new Date('2026-12-28T19:00:00+05:00');
+function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o))));}
+function dec(s){return JSON.parse(decodeURIComponent(escape(atob(s))));}
+const app=document.getElementById('app');
+
+if(!p.get('d')){
+app.innerHTML=`<div class="card"><h2>💌 Bulawa Banao</h2>
+<label>Dulha ka naam</label><input id="dulha" placeholder="Ahmed">
+<label>Dulhan ka naam</label><input id="dulhan" placeholder="Fatima">
+<label>RSVP WhatsApp number</label><input id="wa" placeholder="923001234567">
+<label>Mehndi: tareekh aur waqt</label><input id="m1" placeholder="27 December 2026, sham 7 baje">
+<label>Barat: tareekh aur waqt</label><input id="m2" placeholder="28 December 2026, sham 7 baje">
+<label>Walima: tareekh aur waqt</label><input id="m3" placeholder="29 December 2026, sham 7 baje">
+<label>Barat ki asal tareekh (countdown ke liye)</label><input id="cdate" type="datetime-local">
+<label>Location ka naam</label><input id="loc" placeholder="Fortress Events Complex">
+<label>Location ka Google Maps link</label><input id="map" placeholder="https://maps.google.com/?q=...">
+<label>Mehmanon ke naam, har naam alag line mein</label>
+<textarea id="guests" rows="8" placeholder="Talha&#10;Ahmed Khan&#10;Chacha Aslam&#10;Khala Nasreen"></textarea>
+<button onclick="make()">🔗 Sab ke Link Banao</button>
+<div id="out"></div></div>`;
+}else{
+const s=dec(p.get('d'));const guest=p.get('guest')||'';
+document.title=s.dulha+' & '+s.dulhan;
+app.innerHTML=`
+<div id="cover" onclick="this.classList.add('open')">
+<div style="font-size:90px">🕌</div><p class="gold">SHADI KA BULAWA</p>
+<h1 style="color:#f3e2b8">${s.dulha} &amp; ${s.dulhan}</h1>
+<p>Darwaza kholne ke liye yahan dabayein</p></div>
+<div class="card center"><p>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+${guest?'<p>Khaas dawat: <b>'+guest+' &amp; Family</b></p>':''}
+<p>Apne ghar walon ke saath</p><h1>${s.dulha}</h1><p class="gold">&amp;</p><h1>${s.dulhan}</h1>
+<p>Aap ko apni shadi mein bulate hain</p><p id="count"></p></div>
+<div class="card center"><h2>🌿 Mehndi</h2><p>${s.m1}</p><p>${s.loc}</p></div>
+<div class="card center"><h2>💍 Barat &amp; Nikkah</h2><p>${s.m2}</p><p>${s.loc}</p></div>
+<div class="card center"><h2>✨ Walima</h2><p>${s.m3}</p><p>${s.loc}</p>
+<a class="btn" href="${s.map}" target="_blank">📍 Location Dekhein</a></div>
+<div class="card"><h2>Duayein aur Jawab</h2>
+<input id="gname" placeholder="Aap ka naam" value="${guest}">
+<select id="come"><option>Main aa raha / rahi hoon</option><option>Main nahi aa sakta / sakti</option></select>
+<input id="dua" placeholder="Dua ya paigham likhein">
+<button class="wa" onclick="rsvp('${s.wa}')">WhatsApp par Bhejein</button></div>
+<p class="gold center">Aap ki tashreef awari ka intezar rahega</p>`;
+const target=new Date(s.cdate);
 setInterval(()=>{let d=target-new Date();if(d<0)d=0;
-const days=Math.floor(d/864e5),h=Math.floor(d/36e5)%24,m=Math.floor(d/6e4)%60,s=Math.floor(d/1e3)%60;
-document.getElementById('count').innerText=days+' din '+h+' ghante '+m+' minute '+s+' second';},1000);
-function rsvp(){
+document.getElementById('count').innerText=Math.floor(d/864e5)+' din '+Math.floor(d/36e5)%24+' ghante '+Math.floor(d/6e4)%60+' minute '+Math.floor(d/1e3)%60+' second';},1000);
+}
+function make(){
+const v=id=>document.getElementById(id).value.trim();
+const s={dulha:v('dulha'),dulhan:v('dulhan'),wa:v('wa'),m1:v('m1'),m2:v('m2'),m3:v('m3'),cdate:v('cdate'),loc:v('loc'),map:v('map')};
+if(!s.dulha||!s.dulhan){alert('Dulha dulhan ka naam likhein');return;}
+const base=location.origin+location.pathname+'?d='+enc(s);
+const guests=v('guests').split('\n').map(x=>x.trim()).filter(Boolean);
+let html='<h2>Link Tayyar Hain</h2>';
+if(!guests.length)html+='<div class="linkrow">'+base+'</div>';
+guests.forEach(g=>{const link=base+'&guest='+encodeURIComponent(g);
+html+='<div class="linkrow"><b>'+g+'</b><br>'+link+
+'<button onclick="navigator.clipboard.writeText(\''+link+'\');alert(\'Copy ho gaya\')">Copy Karein</button>'+
+'<a class="btn wa" target="_blank" href="https://wa.me/?text='+encodeURIComponent('Assalam-o-Alaikum '+g+', aap ke liye shadi ka bulawa: '+link)+'">WhatsApp par Bhejein</a></div>';});
+document.getElementById('out').innerHTML=html;
+}
+function rsvp(wa){
 const n=document.getElementById('gname').value,c=document.getElementById('come').value,d=document.getElementById('dua').value;
-const msg='Assalam-o-Alaikum, main '+n+'. '+c+'. '+d;
-window.open('https://wa.me/923001234567?text='+encodeURIComponent(msg),'_blank');}
+window.open('https://wa.me/'+wa+'?text='+encodeURIComponent('Assalam-o-Alaikum, main '+n+'. '+c+'. '+d),'_blank');}
 </script></body></html>
